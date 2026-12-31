@@ -10,18 +10,20 @@ LAND=()=>{const X0=[1.6,5.9,11],YL=[4.6,4.05,3.55],ss=(a,b,x)=>(x=Math.min(1,Mat
 const yc=x=>4+.55*Math.sin(x*.42+.6)+.2*Math.sin(x*1.1)+.05*Math.max(0,2-x)**2,wd=x=>2.05+.25*Math.sin(x*.8+2);
 const xf=(i,y)=>{const a=y-YL[i],b=Math.max(Math.abs(a)-1.4,0);return X0[i]+2.6*b*b/(b*b+6)+.16*Math.sin(a*2.1+i*2)+.07*Math.sin(a*5.3+1+i*2)+.03*Math.sin(a*11+2+i*3)};
 // six fixed shapes: the bed is their sum with weights that depend on D only, so moving the slider stays cheap
-const bas=(x,y)=>{const q=(y-yc(x))/wd(x),a=q*q,s=6.2832*(x-1.7)/5.2,t=x-13.886,pc=t<0?.5+.5*Math.cos(s-5.3):t<.974?.5-.5*Math.cos(3.2258*t):.5+.5*Math.cos(3.1416*Math.min(1,t-.974)),o=[-.3*pc**2/(1+a)+.5*a*a/(1+.42*a*a)+.13*Math.max(0,Math.abs(q)-1.3)+.05*Math.sin(x*2.3+y*1.7)*Math.sin(y*2.9-x*.9)+.03*Math.max(0,-4-x)**2,1-(x-Math.sin(s)*.95+Math.sin(s*2)*.12)/16];
+// (below the computed 16 m the last section goes on down the slope: only pictures and the eye look there)
+const bas=(x,y)=>{const m=Math.min(x,16),q=(y-yc(m))/wd(m),a=q*q,s=6.2832*(m-1.7)/5.2,t=m-(.24*Math.sin(y*1.35+.6)+.10*Math.sin(y*3.3+2)+.04*Math.sin(y*7.1))*ss(13.2,14.1,m)-13.886,pc=t<0?.5+.5*Math.cos(6.2832*(t+12.186)/5.2-5.3):t<.974?.5-.5*Math.cos(3.2258*t):.5+.5*Math.cos(3.1416*Math.min(1,t-.974)),o=[-.3*pc**2/(1+a)+.5*a*a/(1+.42*a*a)+.13*Math.max(0,Math.abs(q)-1.3)+.05*Math.sin(x*2.3+y*1.7)*Math.sin(y*2.9-x*.9)+.03*Math.max(0,-4-x)**2,1-(x-Math.sin(s)*.95+Math.sin(s*2)*.12)/16];
 // plunge pool below each lip, notched sill above it
 for(let i=0;i<3;i++){const e=x-xf(i,y),c=y-YL[i];o.push(e>0?-Math.exp(-(((e-1)/.9)**2)-(c/1.5)**2):Math.exp(-((e/.45)**2))*(.13*Math.min(3,(c/1.25)**2)+.06*Math.sin(y*5.3+i*2)+.04*Math.sin(y*11+i)))}
 o.push(.16*ss(1.25,3.6,Math.abs(q))*(1-ss(10,14.5,x)));return o};
 const prof=D=>{let r=Math.max(0,D-1);const Ds=Math.min(D,1)+.8*(1-Math.exp(-r/1.2));r=D-Ds;const hF=[r*.25,r*.61,r*.14];return{hF,Ds,ZC:[1,Ds,...hF.map(h=>.9*(1-Math.exp(-h/1.2))),r]}};
+// boulders [x,y,r,sink]: the middle lies (1 - sink) r over the ground, so the crown of the ball is where the drawn one is, 1.2 r up
 // half-buried stones of the bed [x,y,r,seed,sink]; none stands across a lip
 let sd=7;const rnd=()=>{sd=Math.imul(sd^sd>>>15,0x2c1b3c6d)+0x9e3779b9|0;return((sd^sd>>>13)>>>0)/2**32},mid=[];
 for(let i=0;i<95;i++){const x=-1+18*rnd(),o=(rnd()+rnd()-1)*1.25,y=yc(x)+o*wd(x),r=.13+.2*rnd()**2;if(Math.cos(6.2832*(x-1.7)/5.2-5.3)>.2&&rnd()<.8)continue;mid.push([x,y,r,rnd()*99,.35])}
 for(const s of mid)for(let i=0;i<3;i++){const e=s[0]-xf(i,s[1]),m=s[2]*1.15+.051;if(Math.abs(e)<m)s[0]+=(e<0?-m:m)-e}
-const rocks=[[4.7,2.9,.62,1.25],[4.3,5.1,.75,1.25],[9.6,2.9,.6,1.25],[9.3,5,.8,1.25],[7.4,6.1,.65,1.25],[13.1,2.4,.55,1.25]];
+const rocks=[[4.7,2.9,.62,.8],[4.3,5.1,.75,.8],[9.6,2.9,.6,.8],[9.3,5,.8,.8],[7.4,6.1,.65,.8],[13.1,2.4,.55,.8]];
 // loose stones [x,y,r,sink]: they lie where the computed push leaves them at rest at 30 kPa (found by dev/place.js and dev/set.js); nothing else holds or starts them
-rocks.push(...[[9.148,3.354,.186],[9.369,3.883,.242],[9.05,4.147,.076],[10.203,4.657,.056],[8.927,3.973,.115],[8.713,3.132,.122]].map(a=>[...a,.1]));
+rocks.push(...[[9.148,3.354,.186],[9.369,3.883,.242],[9.05,4.147,.08],[10.203,4.657,.056],[8.927,3.973,.115],[5.42,3.38,.12]].map(a=>[...a,.1]));
 return{L:16,W:8,YL,X0,ss,yc,wd,xf,bas,prof,mid,rocks,sd,
 // what the water core asks for
 falls:D=>D-prof(D).Ds,lip:(s,y)=>xf(s,y),weights:D=>{const p=prof(D);return[...p.ZC,...p.hF]},shapes:(x,y)=>[...bas(x,y),x<xf(0,y)?1:0,x<xf(1,y)?1:0,x<xf(2,y)?1:0],fixed:()=>mid.map(s=>s.slice())}}
@@ -524,7 +526,7 @@ function WaterCore(o) {
     let V = 0, lev = 0; for (let j = j0; j <= j1; j++) for (let i = i0, k = j * X + i0; i <= i1; i++, k++) { const up = Z[k] - Zo[k]; if (!(up > 1e-9) || !(H[k] > 0)) continue;
       const q = H[k] < up ? H[k] : up; if (!V) vs.fill(0); let a = (Math.atan2(cx(j) - b.y, cx(i) - b.x) / 6.283185307 + 1) * SE; const n = a | 0; a -= n; vs[n % SE] += q * (1 - a); vs[(n + 1) % SE] += q * a; V += q; lev += q * (H[k] + Zo[k]); less[k] = q; }
     if (!V) return;
-    const w = Math.max(2.5 * d, .5 * b.r), R = b.r + .5 * d, Re = R + w; lev /= V; ws.fill(0); ring.length = 0;
+    const w = Math.max(2.5 * d, b.r), R = b.r + .5 * d, Re = R + w; lev /= V; ws.fill(0); ring.length = 0;
     for (let j = Math.max(1, (b.y - Re) / d | 0), je = Math.min(Y - 2, (b.y + Re) / d | 0); j <= je; j++) for (let i = Math.max(0, (b.x - Re) / d | 0), ie = Math.min(X - 1, (b.x + Re) / d | 0); i <= ie; i++) {
       const u = cx(i) - b.x, v = cx(j) - b.y, p = Math.sqrt(u * u + v * v), k = j * X + i; if (p < R || p >= Re || H[k] < .004 || Math.abs(H[k] + Z[k] - lev) > .3 + b.r * .5) continue;
       let a = (Math.atan2(v, u) / 6.283185307 + 1) * SE; const n = a | 0; a -= n; const g = 1 - (p - R) / w; ws[n % SE] += g * (1 - a); ws[(n + 1) % SE] += g * a; ring.push(k, n % SE, a, g); }
@@ -920,11 +922,12 @@ const PF=C.Pfric,PJ=C.Pjump,white=k=>{const p=PF[k];let w=PJ[k];if(p>200){const 
 // stones of up to a few cells: the grid cannot hold their wakes, but their drag is known. The power it takes from the stream, kA |u - w|^3, goes into eddies behind the stone, and draws air where the stone is near or above the surface
 const WK_=F(N),wakes=()=>{WK_.fill(0);for(const b of C.rocks){const g=(1-L.ss(.3,.8,2*b.r))*Math.min(1,Math.max(0,1.5-(b.lev-b.z-b.r)/b.r)/1.5);if(!(b.sub>0)||g<=0)continue;const x=b.u-b.vx,y=b.v-b.vy,s=Math.hypot(x,y);if(s<.3)continue;
 const S=Math.max(b.r,.09),P=g*b.kA*s*s*s/(6.2832*S*S*1.8),cx=b.x+x/s*1.6*b.r,cy=b.y+y/s*1.6*b.r;for(let j=Math.max(1,(cy-3*S)/d|0);j<=Math.min(Y-2,(cy+3*S)/d);j++)for(let i=Math.max(0,(cx-4*S)/d|0);i<=Math.min(X-1,(cx+5*S)/d);i++){const a=(i+.5)*d-cx,e=(j+.5)*d-cy,l=(a*x+e*y)/s,t=(e*x-a*y)/s;WK_[j*X+i]+=P*Math.exp(-(l*l/3.2+t*t)/(2*S*S))}}};
+const LV=new Float32Array(N),LW=new Uint8Array(N);// the level drawn last, and where there was water
 const q1=new Int32Array(N),seen=new Uint8Array(N);
 s.pack=buf=>{const O=buf&&buf.byteLength==SIZE*4?new Float32Array(buf):F(SIZE),H=C.h,E=C.e,U=C.u,V=C.v,Z=C.Z,P=L.prof(C.D),hs=[0,P.hF[2],P.hF[2]+P.hF[1],P.hF[0]+P.hF[1]+P.hF[2]],M=4*N,PL=C.Pland,ZB=C.ZB,NX=X*Y-X;wakes();
 for(let j=0,k=0;j<Y;j++)for(let i=0;i<X;i++,k++){const o=4*k,h=H[k];if(h>.006){O[o]=E[k]-((1-(i+.5)/X)*P.Ds+hs[st[k]]);
 // a film of a centimetre on a rock wets it but is no water surface: it sinks into the stone (drawn stones are not quite the ball of the computation)
-if(h<.05&&Z[k]-ZB[k]>.04)O[o]-=(Z[k]-ZB[k])*.6*(1-L.ss(.02,.05,H[k]));O[o+1]=U[k];O[o+2]=V[k];O[o+3]=h;seen[k]=1}else{O[o]=-9;O[o+1]=O[o+2]=O[o+3]=0;seen[k]=0}O[M+o]=PL[k]/9810;O[M+o+2]=(white(k)+WK_[k])/1e3;O[M+o+3]=Z[k]}
+if(h<.05&&Z[k]-ZB[k]>.04)O[o]-=(Z[k]-ZB[k])*(1-L.ss(.02,.05,H[k]));O[o+1]=U[k];O[o+2]=V[k];O[o+3]=h;seen[k]=1}else{O[o]=-9;O[o+1]=O[o+2]=O[o+3]=0;seen[k]=0}O[M+o]=PL[k]/9810;O[M+o+2]=(white(k)+WK_[k])/1e3;O[M+o+3]=Z[k]}
 // a loose stone of a few cells: water averaged over the depth climbs over it, a real stream parts around it. So over the stone the surface runs from the level in front to the level behind, the same water its forces are taken from
 for(const b of C.rocks){if(b.sink>.5||b.r>.5||!(b.lev>-1e8))continue;const s=Math.hypot(b.u,b.v)||1,ux=s>.15?b.u/s:1,uy=s>.15?b.v/s:0,at=q=>{const i=Math.min(X-1,Math.max(0,(b.x+ux*q)/d|0)),j=Math.min(Y-2,Math.max(1,(b.y+uy*q)/d|0)),k=j*X+i;return H[k]>.01?E[k]:b.lev},R=b.r+.09,eu=Math.min(b.lev+.12,at(-R)),ed=Math.max(b.lev-.15,Math.min(b.lev+.04,at(R)));
 const B=b.r*1.7;for(let j=Math.max(1,(b.y-B)/d|0);j<=Math.min(Y-2,(b.y+B)/d);j++)for(let i=Math.max(0,(b.x-B)/d|0);i<=Math.min(X-1,(b.x+B)/d);i++){const x=(i+.5)*d-b.x,y=(j+.5)*d-b.y,w=1-L.ss(.75,1.7,Math.hypot(x,y)/b.r);if(w<=0)continue;const k=j*X+i,o=4*k,l=Math.min(1,Math.max(-1,(x*ux+y*uy)/b.r)),z=eu+(ed-eu)*(.5+.5*l)-(1-(i+.5)/X)*P.Ds-hs[st[k]],c=(O[o]-z)*w;if(c>0&&H[k]>.006){O[o]-=c;O[o+3]=Math.max(0,O[o+3]-c)}}}
@@ -939,8 +942,9 @@ for(let i=0;i<X;i++)for(const[k,n]of[[i,i+X],[N-X+i,N-2*X+i]])if(H[n]>.02&&st[k]
 for(let j=0;j<Y;j++)if(Z[j*X]-ZB[j*X]>=.02){let e=j;while(e<Y&&Z[e*X]-ZB[e*X]>=.02)e++;const n=e;j=Math.max(0,j-2);e=Math.min(Y,e+2);// (two cells more: the water piles up at the stone)
 const l=j>0&&H[j*X-X]>.02,r=e<Y&&H[e*X]>.02,zl=l?O[4*(j*X-X)]:r?O[4*e*X]:-9,zr=r?O[4*e*X]:zl;
 if(zl>-5)for(let q=j;q<e;q++)for(let i=0;i<3;i++){const k=q*X+i,z=zl+(zr-zl)*(q-j+1)/(e-j+1),h=z-ZB[k]+P.Ds*(1-(i+.5)/X)+hs[st[k]];if(h>.006)O[4*k]=z,O[4*k+3]=h}j=n}
-const dq=1-Math.exp(-Math.max(0,C.t-tH)/(s.Fz>.05?240:45));tH=C.t;
-for(let j=0,k=0;j<Y;j++)for(let i=0;i<X;i++,k++){const o=4*k;let z=O[o],w=HW[k];if(H[k]>.006&&H[k]<.05)z=Math.max(z,E[k]-(1-(i+.5)/X)*P.Ds-hs[st[k]]);w=w<z?z:w+(z-w)*dq;HW[k]=w;const f=(w+4)/8;O[M+o+1]=Math.floor(IC[k]*256)+(f<0?0:f>.9999?.9999:f)}// ice and wet line share a number: 1/256 of the ice before the point, the line in 8 m behind it
+const dl=C.t-tH,la=dl>0&&dl<.2?1-Math.exp(-dl/.13):1,sf=la<1?1:0,up=.9*dl,dq=1-Math.exp(-Math.max(0,dl)/(s.Fz>.05?240:45));tH=C.t;
+for(let k=0,o=0;k<N;k++,o+=4){let z=O[o],w=HW[k];const h=H[k];if(h>.006){if(sf===1&&LW[k]===1){const p=LV[k],e=z-p;if(e>up)O[o]=z=p+up+(e-up)*la;else if(e<-up)O[o]=z=p-up+(e+up)*la}LW[k]=1;LV[k]=z;if(h<.05){const v=E[k]-(1-(k%X+.5)/X)*P.Ds-hs[st[k]];if(v>z)z=v}}else{LW[k]=0;LV[k]=z}
+w=w<z?z:w+(z-w)*dq;HW[k]=w;const f=(w+4)*.125;O[M+o+1]=(IC[k]*256|0)+(f<0?0:f>.9999?.9999:f)}// ice and wet line share a number: 1/256 of the ice before the point, the line in 8 m behind it
 O.set(LT,LT0);O.set(C.stones,ST0);for(let j=0;j<Y;j++)O[VA0+4*j]=STEAM((TX[2*j]+TX[2*j+1])/2);
 const i={seq:s.seq,lapse:s.ff>1.2||hT>.4||hL?1:0,t:C.t,D:C.D,T:s.Tw,Fz:s.Fz,Qset:C.Qset,Qout:C.Qout,vmean:C.vmean,vfall:C.vfall,hfall:C.hfall,qfall:0,vol:C.vol,air:C.air,Pj:C.PjumpW,Pl:C.PlandW,Pf:C.PfricW,wet:C.wetArea,cov:s.cov,grow:s.grow,mv:C.stonesMoving,gone:C.gone,imp,
 rocks:C.rocks.map(b=>[b.id,b.x,b.y,b.z,b.r,b.sink,b.qx,b.qy,b.qz,b.qw,b.state,b.load,b.u-b.vx,b.v-b.vy,b.lev]),falls:C.falls.map((f,k)=>{let q=0,z=0,x=0,e=0;for(let j=0;j<Y;j++){const w=f.q[j];q+=w;z+=w*f.z[j];x+=w*f.x[j];e+=w*f.zh[j]}return q>1e-3?{x0:x/q,x1:x/q+f.throw,zl:z/q,zf:e/q,q:f.Q,t:f.time,v:f.vhit}:null}).filter(a=>a)};
@@ -1097,7 +1101,7 @@ IN=0;S=0;LT=0;PE=0;FR=0;NEW=0;LS=0;WK=0;SQ=0;busy=1;wt=0;BU=[];IM=[];NIM=[];LSd=
 op=(n,...a)=>{SQ++;if(LS)LS.op(n,a,SQ),LSd=1;else if(WK)WK.postMessage({t:'op',n,a,q:SQ});else PQ.push([n,a,SQ])};PQ=[]
 got=(b,i)=>{if(FR)BU.push(FR.b);FR={b,i,n:1};S=new Float32Array(b,0,8*N);LT=new Float32Array(b,32*N,80*Y);PE=new Float32Array(b,32*N+144*Y,40*Y);IM.push(...i.imp);if(IM.length>300)IM.splice(0,100);busy=0}
 // the page takes the water over. Used where a Worker cannot run or has failed; the test adapter uses it as well, because it has to step the water in the same instant
-here=_=>{if(LS)return;if(WK)WK.terminate(),WK=0;LS=SIM({D:1,K:30,T:15});LS.save();LS.C.set(WI);let d0=LAN.rocks.map((r,i)=>[r[0],r[1],r[2],i+1])+'';if(rk.map(r=>[r[0],r[1],r[2],r[6]])+''!=d0){LS.C.clear();for(let r of rk){let q=IN&&IN.rocks.find(b=>b[0]==r[6]);LS.C.add(r[0],r[1],r[2],{sink:q?q[5]:r[6]<7?1.25:.1,rest:1,id:r[6]})}}for(let q of PQ)LS.op(...q);PQ=[];LS.seq=SQ;LSd=1;got(...LS.pack())}
+here=_=>{if(LS)return;if(WK)WK.terminate(),WK=0;LS=SIM({D:1,K:30,T:15});LS.save();LS.C.set(WI);let d0=LAN.rocks.map((r,i)=>[r[0],r[1],r[2],i+1])+'';if(rk.map(r=>[r[0],r[1],r[2],r[6]])+''!=d0){LS.C.clear();for(let r of rk){let q=IN&&IN.rocks.find(b=>b[0]==r[6]);LS.C.add(r[0],r[1],r[2],{sink:q?q[5]:r[6]<7?.8:.1,rest:1,id:r[6]})}}for(let q of PQ)LS.op(...q);PQ=[];LS.seq=SQ;LSd=1;got(...LS.pack())}
 // what the adapter reads: always the state after the last step
 now=_=>{if(LS&&LSd){LSd=0;got(...LS.pack(BU.pop()));take()}return IN},fld=_=>(now(),{h:k=>S[4*k+3],u:k=>S[4*k+1],v:k=>S[4*k+2],z:k=>S[4*N+4*k+3]})
 stepw=h=>{here();LS.true=1;LS.step(h);LS.true=0;LSd=1}// true seconds, for measuring: no time-lapse
@@ -1112,7 +1116,7 @@ take=_=>{if(!FR.n)return;FR.n=0;NEW=1;let i=IN=FR.i,ch=0,M=new Map(i.rocks.map(b
 if(i.seq>=SQ){for(let k=rk.length;k--;)if(!M.has(rk[k][6])){rk.splice(k,1);if(sel==k)sel=-1;else if(sel>k)sel--;ch=1}for(let b of i.rocks)if(!rk.some(r=>r[6]==b[0]))rk.push([b[1],b[2],b[4],seed(b[0]),undefined,0,b[0],undefined,b[10]]),ch=1}
 rk.forEach((r,k)=>{let b=M.get(r[6]);if(!b)return;if(r[2]!=b[4]&&i.seq>=SQ)r[2]=b[4],ch=1;
 // the core's rocks are balls; the drawn ones are flatter, and one that is half buried shows its upper part
-let o=(.526*b[5]-.2126)*b[4];r[7]=r[7]===undefined?o:Math.abs(o-r[7])<1e-3?o:r[7]+(o-r[7])*e;pose(k,b[1],b[2],b[3]+r[7],b.slice(6,10));if(r[8]&&!b[10])RT=TI+.4;r[8]=b[10]})
+let o=(.2215*b[5]-.182)*b[4];r[7]=r[7]===undefined?o:Math.abs(o-r[7])<1e-3?o:r[7]+(o-r[7])*e;pose(k,b[1],b[2],b[3]+r[7],b.slice(6,10));if(r[8]&&!b[10])RT=TI+.4;r[8]=b[10]})
 // small stones near the surface: the stream rises in front of them by its stagnation head u^2/2g and sinks behind
 MO.fill(0);i.rocks.filter(b=>b[4]<.32&&b[14]-b[3]-b[4]<.6*b[4]&&b[14]>b[3]-b[4]).map(b=>[b,Math.hypot(b[12],b[13])]).filter(a=>a[1]>.4).sort((a,b)=>b[1]*b[0][4]-a[1]*a[0][4]).slice(0,8).forEach(([b,s],k)=>{MO.set([b[1],b[2],b[4],Math.min(.09,s*s/19.62)*Math.min(1,Math.max(0,1.6-(b[14]-b[3])/b[4]))],4*k);MD.set([b[12]/s,b[13]/s,0,0],4*k)});
 if(ch)geo=1;for(let q of IM)if(q.kind==2)splash(q.x,q.y,q.z,q.r,q.v);if(SND.on)NIM.push(...IM);IM=[]};RT=0
@@ -1147,6 +1151,10 @@ for(i=0;i<150;i++){x=15-22*rnd();s=rnd()<.5?-1:1;y=yc(x)+s*wd(x)*(2.7+4.2*rnd())
 CI=[];for(j=0;j<3;j++)for(i=0;i<44;i++){let c=YL[j]+(rnd()-.5)*(i%2?7:4.4),b=rnd()<.6?0:.12+.55*rnd(),n=8+rnd()*18|0,L_=.3+.7*rnd();for(k=0;k<n;k++)CI.push([c+(rnd()+rnd()-1)*.42,j,L_*(.06+.72*rnd()**1.8)*(1-b*.4),rnd()*99,b+.02*rnd()*(b>0)])}
 // scree at the foot of the walls: it grows with the step (in the shader), at 1 m drop there is none
 for(j=0;j<3;j++)for(i=0;i<95;i++){let y=YL[j]+(rnd()+rnd()-1)*4.6,r=.1+.2*rnd()**2;ST.push([xf(j,y)+.02+r*.4+.4*rnd()**1.6,y,r,rnd()*99,.22])}
+// a third of the pebbles upstream, in the haze, lies below the end of the reach instead (sd is put back: everything else keeps its numbers)
+{let s0=sd;for(i=nm;i<nm+NS;i++)if(ST[i][0]<-1)if(i%3)ST[i][2]*=1.2;else ST[i][0]=16.1+5.5*rnd(),ST[i][1]=yc(16)+wd(16)*2.5*(rnd()-.5+rnd()-.5),ST[i][2]=.045+.12*rnd()**2;
+for(i=0;i<16;i++)x=16.6+4.8*rnd(),s=i%2?-1:1,ST.push([x,yc(16)+s*wd(16)*(1.1+1.5*rnd()),.18+.3*rnd()**2,rnd()*99,.35]);
+for(i=0;i<46;i++){x=16+4.5*rnd();s=i%2?-1:1;y=yc(16)+s*wd(16)*(1.7+1.4*rnd());o=.12+.25*rnd()**2;for(j=0;j<14;j++)GR.push([x+(rnd()-.5)*o,y+(rnd()-.5)*o,o*(.6+.8*rnd()),rnd(),.3+.9*rnd()])}sd=s0}
 GX=288;GY=192;GB=f(GX*GY)
 PA=0;tab=(n,p)=>{let a=f(n*6),k,o;for(k=0;k<n;k++){o=bas(...p(k));for(i=0;i<6;i++)a[k*6+i]=o[i]}return a}
 bed=m=>{geo=1;GS=1;LX=[0,0,0];LL=64;dirty=1;PB=PB||tab(GX*GY,k=>[-14+(k%GX)/8,-8+(k/GX|0)/8]);prof();let[c0,c1,c2,c3,c4,c5]=ZC;for(let k=0,q=0;k<GX*GY;k++,q+=6)GB[k]=PB[q]*c0+PB[q+1]*c1+PB[q+2]*c2+PB[q+3]*c3+PB[q+4]*c4+PB[q+5]*c5;GD=1};PB=0;bed()
@@ -1264,9 +1272,11 @@ if(s%2==0){vec2 p=vec2(mix(j<1?-14.:F[j-1],j>2?21.8:F[j],t),y);vec2 p1=p;if(j>0)
 else{float h=hF[j],w=(1.-t)*h;vp=vec3(wx(j,y,w,h),y,mix(gz(vec2(F[j]+.16,y)),gz(vec2(F[j]-.16,y)),1.-t)-.02+z+w);vn=normalize(vec3(1,-(wx(j,y+.05,w,h)-vp.x)/.05,-(wx(j,y,min(h,w+.05),h)-vp.x)/.05));vo=vec4(y,w,h,1);}}
 else if(q.z>2.5){int j=int(A.y);float y=A.x,h=hF[j],nb=max(max(lt(y+.55,j+6).x,lt(y-.55,j+6).x),max(lt(y+.28,j+6).x,lt(y-.28,j+6).x)),q0=lt(y,j).x;
 // they grow where spray and trickles reach: beside the flow, not in it
-float near=smoothstep(.0,.9,nb),l=A.z*min(h,3.4)*(.15+.85*near)*smoothstep(.12,.02,q0)*uC.w*smoothstep(.3,.9,h),w0=(1.-B)*h,t=u.y,a=u.x*6.28319,rr=(.007+.021*l)*(1.+1.1*step(.8,h1(A.w+.7)))*step(.03,l);l=min(l,w0);
+float near=smoothstep(.0,.9,nb),l=A.z*min(h,3.4)*(.15+.85*near)*smoothstep(.12,.02,q0)*uC.w*smoothstep(.3,.9,h),w0=(1.-B)*h,t=u.y,a=u.x*6.28319,xb=wx(j,y,w0-.03,h),l0=l;if(B>0.)l*=smoothstep(.02,.10,wx(j,y,min(h,w0+.05),h)-wx(j,y,max(0.,w0-.16),h));
+for(int i=1;i<6;i++){float s=float(i)*.2;if(B<=0.||l0*s>l)break;if(wx(j,y,max(0.,w0-.03-l0*s),h)>xb+.05){l=min(l,l0*(s-.17));break;}}
+float rr=(.007+.021*l)*(1.+1.1*step(.8,h1(A.w+.7)))*step(.03,l);l=min(l,w0);
 float z=0.;for(int k=2;k>j;k--)z+=hF[k];z+=gz(vec2(xf(y)[j]-.16,y))+w0;float rt=rr*pow(1.-t,.8)*(1.+.9*exp(-t*l*11.))*(1.+.09*sin(t*l*31.+A.w*9.)+.2*sin(a*2.+A.w))+.0015;
-vp=vec3(wx(j,y,w0-.03,h)+rr*.2,y,z+.05)+vec3(cos(a)*rt+.03*sin(t*3.+A.w*5.)*l*.3,sin(a)*rt+.02*sin(t*4.+A.w*7.)*l,-t*l+.03);vn=normalize(vec3(cos(a),sin(a),-.12+.35*cos(t*l*23.+A.w*9.)));vo=vec4(t,a,l,1);vs=vec2(-A.w-2.,4);sk=.75;}
+vp=vec3(xb+rr*.2,y,z+.05)+vec3(cos(a)*rt+.03*sin(t*3.+A.w*5.)*l*.3,sin(a)*rt+.02*sin(t*4.+A.w*7.)*l,-t*l+.03);vn=normalize(vec3(cos(a),sin(a),-.12+.35*cos(t*l*23.+A.w*9.)));vo=vec4(t,a,l,1);vs=vec2(-A.w-2.,4);sk=.75;}
 else if(q.z>1.5){float t=u.y,a=A.w*6.28,h=A.z*(1.-.25*B),w=(.004+.014*A.z)*(1.-t*t);bool tk=A.z>2.,fe=B>1.9;if(tk)t*=t;float B1=fe?B-1.9:B;h=A.z*(1.-.25*B1);if(fe)w=.15*A.z;if(tk)a=3.1416,w=.034*A.z*(1.-.3*t);vec3 d=vec3(cos(a),sin(a),0),r=vec3(gz(A.xy)-.02+bs(A.xy));r.xy=A.xy;
 w=max(w,length(A.xy-O.xy)*L.y/Q.y*.6*(1.-t*t));if(tk)w*=1.+1.1*exp(-h*t*3.2),r.z-=.35*(1.-t),r.xy+=(h3(A.w+3.).xy-.5)*h*t*.25+.08*sin(h*t*1.3+A.w*9.);vp=r+d*((fe?.8:1.)*B1*h*t*t)+vec3(0,0,h*t*(1.-(fe?.6*t:.35*t)*B1))+vec3(-d.y,d.x,0)*(u.x-.5)*2.*w;vn=normalize(vec3(-d.xy*(.3+t*B1),.7+B1*t));vo=vec4(t,u.x,0,1);vs=vec2(-A.w-2.,1);if(tk)vn=vec3(cos(u.x*3.1-1.55),sin(u.x*3.1-1.55),0),vo.xy=vec2(a+u.x*.3+A.w*9.,h*t-.35*(1.-t)),vs.y=2.;if(fe)vs.y=3.;}
 else{u*=vec2(6.28319,3.14159);vec3 s=vec3(sin(u.y)*cos(u.x),sin(u.y)*sin(u.x),cos(u.y)),t=normalize(vec3(-sin(u.x),cos(u.x),.001)),b=cross(s,t);
@@ -1339,7 +1349,11 @@ float h0=hh(vec3(0));vec3 d=vec3(hh(e.xyy),hh(e.yxy),hh(e.yyx))-h0;d-=n*dot(d,n)
 k=mix(vec3(.19,.17,.14),vec3(.09,.08,.065),smoothstep(.3,.75,min(w1,w2+.25)))*(.6+.8*a.x)*(.5+b.y)*(.7+.6*id.x);
 vec2 z=vec2(.0025,0);
 #define hw(o) (-max(0.,.7-texture(tN,c1+o*.45).w)*.022-max(0.,.7-texture(tN,c2+o*1.1).w)*.009)
-float w0=-max(0.,.7-w1)*.022-max(0.,.7-w2)*.009;n=normalize(n+vec3(hw(z.xy)-w0,hw(z.yx)-w0,0)*400.*vec3(.6,.6,0));}}
+float w0=-max(0.,.7-w1)*.022-max(0.,.7-w2)*.009;n=normalize(n+vec3(hw(z.xy)-w0,hw(z.yx)-w0,0)*400.*vec3(.6,.6,0));
+float nd=smoothstep(4.,1.2,ds);if(nd>0.){float lg=log2(max(ds,.2)*.68);
+#define GT(o) textureLod(tN,p.xy*2.9+o,lg+1.54)
+vec4 a=GT(.1),b=GT(vec2(.1035,.1)),c=GT(vec2(.1,.1035)),f=textureLod(tN,p.yx*7.3,lg+2.9);n=normalize(n+vec3(b.w-a.w,c.w-a.w,0)*1.5*nd*vec3(1,1,0)+vec3(f.y-.5,f.x-.5,0)*.5*nd);
+k*=mix(1.,smoothstep(1.05,.25,a.w)*(.75+.7*f.y)*1.35,nd*.85);}}}
 else{float zb=vp.z-vo.y;int j=zb>hF.z+hF.y*.9?0:zb>hF.z*.9?1:2;
 vec4 rl=tw(texture(tO,wu(vo.x,vo.y,vo.z)+float(j)*vec2(.37,.21))),r3=tw(texture(tO,wu(vo.x,vo.y,vo.z)*vec2(3.,3.)+.4));float E=we(vo.y,vo.z);
 n=normalize(vec3(1,-(rl.y+r3.y*.16)*(.25+.65*E),-(rl.z+r3.z*.16)*(.25+.65*E)));
@@ -1355,15 +1369,19 @@ else{n=normalize(vn);float R0=smoothstep(.1,.3,vo.w),rg=.35+.9*h.z;vec3 q1=p*4.+
 vec3 d;if(R0>.01){vec2 e=vec2(.12,0);float r0=hr(vec3(0));d=((vec3(hr(e.xyy),hr(e.yxy),hr(e.yyx))-r0)/e.x+(texture(tD,RT*q1*.093).xyz-.5)*.85+(texture(tD,RT*q1*.23).xyz-.5)*.35)*rg*mix(1.,1.5,R0);}else d=((texture(tD,RT*q1/40.).xyz-.5)*.9+(texture(tD,RT*q1/9.).xyz-.5)*.8)*rg;if(vq.w<.9999)d=qr(vq,d);d-=n*dot(d,n);n=normalize(n-d);
 float f0=fb(p*5.),f1=R0>.01?fb(p*23.+3.):texture(tD,RT*p*.6).y*.6+f0*.4,f2=n3(RT*p*85.);
 k=mix(vec3(.31,.30,.28),vec3(.44,.42,.38),h.x);k=mix(k,vec3(.36,.27,.19),step(.76,h.y)*.7);k=mix(k,vec3(.19,.21,.20),step(.78,h.z));k=mix(k,vec3(.56,.53,.48),step(.93,h.x));
-if(vs.x>100.5)k=mix(vec3(.105,.11,.115),vec3(.19,.085,.055),step(.25,fract(vs.x*.12)));// the loose stones of the start: basalt and red porphyry
+if(vs.x>100.5)k=mix(vec3(.105,.11,.115),vec3(.19,.085,.055),step(.25,fract(vs.x*.12)));else if(vs.y<-.5&&vo.w<.27)k=mix(k,fract(vs.x*.37)<.7?vec3(.26,.105,.065):vec3(.80,.77,.72),smoothstep(.27,.2,vo.w));// the loose stones of the start: basalt and red porphyry
 k*=(.45+1.1*f0)*(.55+.9*f1)*(.78+.44*f2);
+float nd=smoothstep(3.2,1.1,ds);if(nd>0.){float lg=log2(max(ds,.2)*.045);
+#define GR(s) textureLod(tD,RT*p*s,lg+log2(s))
+vec4 a=GR(1.7),b=GR(5.1),c=GR(11.);vec3 m=((a.xyz-.5)*.42+(b.xyz-.5)*.6+(c.xyz-.5)*.35)*nd*(.55+.6*h.y);if(vq.w<.9999)m=qr(vq,m);n=normalize(n-m+n*dot(m,n));
+float pt=smoothstep(.62,.80,a.w*.6+b.w*.4);k*=mix(1.,(.72+.56*b.y)*(.70+.6*c.x)*(1.-.5*pt),nd);}
 // weather stains run down, cracks, a rusty tint, lichen discs
 if(R0>.01){float st=fb(p*vec3(11,11,1.6)+7.);k*=mix(1.,.45+1.1*st,R0*.7);k=mix(k,k*vec3(1.2,.98,.72),R0*smoothstep(.5,.62,fb(p*3.+20.)));
 if(R0>.4)for(float i=0.;i<3.;i++){vec3 c=h3(vs.x*3.+i*7.)*2.-1.;float cr=abs(dot(vo.xyz/vo.w,normalize(c))+(fb(p*4.+i*9.)-.5)*.35+(f1-.5)*.05-c.x*.5),m=smoothstep(.45,.6,fb(p*2.+i*5.));k*=1.-.8*smoothstep(.016,.004,cr)*R0*m;k*=1.-.25*smoothstep(.09,.0,cr)*R0*m;}
 k=mix(k,vec3(.42,.43,.37)*(.7+.6*f2),R0*.7*smoothstep(.60,.64,fb(p*9.+40.)+.06*(f2-.5))*smoothstep(-.2,.5,n.z));}}
 // old boulders: moss on their upper side, part of the stone, so it turns and dives with it
 if(g<.5&&vs.y<-.5&&vo.w>.3){float zb=vo.z/vo.w,ns=fb(p*6.),nt=fb(p*30.),up=smoothstep(.3,.45,vo.w)*smoothstep(.15,.75,zb)*smoothstep(.2,.8,normalize(vo.xyz).z+ns-.5);k=mix(k,mix(vec3(.055,.045,.03),vec3(.045,.06,.018),smoothstep(.40,.58,fb(p*1.7+5.)*.75+nt*.3-.01)*smoothstep(-.4,.5,ns-.1+.4*(nt-.5)))*(.35+1.3*nt),up*smoothstep(.45,.56,ns*.7+nt*.3+.10*smoothstep(.2,.6,zb)));}
-if(vs.y>.5){vec3 w=h3(vs.x);n=normalize(vn);if(dot(n,vp-O)>0.)n=-n;n=normalize(n+vec3(0,0,.8));k=mix(vec3(.035,.07,.012),vec3(.13,.20,.035),vo.x)*(.6+.8*w.x);if(w.y>.8)k=vec3(.26,.20,.09)*(.4+.6*vo.x);if(vs.y>3.5){float q2=texture(tN,vec2(vo.y*.3+vs.x,vp.z*.5)).z;n=normalize(vn+vec3(fb(vp*9.)-.5,fb(vp*9.+7.)-.5,0)*.8);k=mix(vec3(.40,.52,.58),vec3(.78,.84,.88),smoothstep(.35,.8,q2+.25*(1.-vo.x)));}else if(vs.y>2.5)k=mix(vec3(.05,.10,.018),vec3(.13,.21,.04),w.x)*(.7+.5*vo.x);else if(vs.y>1.5)w=normalize(cross(dFdx(vp),dFdy(vp))),w*=dot(w,vp-O)>0.?-1.:1.,n=normalize(vn+w*sqrt(max(0.,1.-dot(vn,vn)))+vec3(0,0,.06)),k=mix(vec3(.02,.017,.013),vec3(.17,.145,.11),smoothstep(.36,.62,fb(vp*vec3(26,26,3))))*(.5+fb(vp*9.)),k=mix(k,vec3(.035,.055,.016),.8*smoothstep(.52,.62,fb(vp*4.)+.08*exp(-vo.y))),k=mix(k,vec3(.80,.84,.89),fz*.55*smoothstep(.30,.0,ft-.35*(fb(vp*7.)-.5)));}
+if(vs.y>.5){vec3 w=h3(vs.x);n=normalize(vn);if(dot(n,vp-O)>0.)n=-n;n=normalize(n+vec3(0,0,.8));k=mix(vec3(.035,.07,.012),vec3(.13,.20,.035),vo.x)*(.6+.8*w.x);if(w.y>.8)k=vec3(.26,.20,.09)*(.4+.6*vo.x);if(vs.y>3.5){float q2=texture(tN,vec2(vo.y*.3+vs.x,vp.z*.5)).z;n=normalize(vn+vec3(fb(vp*9.)-.5,fb(vp*9.+7.)-.5,0)*.8);float q3=texture(tN,vec2(vo.y*.45+vs.x,vp.z*2.3)).x;k=mix(vec3(.50,.60,.65),vec3(.80,.85,.89),smoothstep(.3,.7,q2*.5+q3*.6+.3*(1.-vo.x)-.12));}else if(vs.y>2.5)k=mix(vec3(.05,.10,.018),vec3(.13,.21,.04),w.x)*(.7+.5*vo.x);else if(vs.y>1.5)w=normalize(cross(dFdx(vp),dFdy(vp))),w*=dot(w,vp-O)>0.?-1.:1.,n=normalize(vn+w*sqrt(max(0.,1.-dot(vn,vn)))+vec3(0,0,.06)),k=mix(vec3(.02,.017,.013),vec3(.17,.145,.11),smoothstep(.36,.62,fb(vp*vec3(26,26,3))))*(.5+fb(vp*9.)),k=mix(k,vec3(.035,.055,.016),.8*smoothstep(.52,.62,fb(vp*4.)+.08*exp(-vo.y))),k=mix(k,vec3(.80,.84,.89),fz*.55*smoothstep(.30,.0,ft-.35*(fb(vp*7.)-.5)));}
 o=vec4(k,max(0.,dot(n,MJ[2]*-1.))*sun1(vp+normalize(vn)*.014));
 o1=vec4(n*.5+.5,sk*.945*pow(.5+.5*n.z,1.6));
 keep(ds,ty,w,u,dt,true);}`
@@ -1405,19 +1423,19 @@ a.xy*=mix(.8,1.,wet);a.x=clamp(a.x,-.09,.09);a.y=clamp(a.y,-2.,2.);
 // foam is born in clumps, dies slowly. The breaking eddies travel with the water, at some .8 of its speed: a pattern that stood still would be printed anew by every step, 5 cm further on, and the foam would be knitted in rows
 lo=1.;float m=mv(p,F.xy*.8,.8,.7,texture(tN,p*.11).x*2.).z;lo=2.;float m2=mv(p,F.xy*.8,1.9,.35,.4).w;lo=0.;
 float up=.25/max(h,.12);// bubbles rise .25 m/s: how much of them comes up in a second
-a.z+=t*(E.z*9.*smoothstep(.52,.86,m)*(.2+1.3*m2)+.8*up*a.w*smoothstep(.12,.35,h)*smoothstep(.40,.75,m)*(.4+m2));a.z*=exp(-t*(.75+.009*R.z+3.*a.z*a.z+clamp(E.w,-1.,2.)*.6));a.z=clamp(a.z,0.,1.6)*mix(.9,1.,wet);
+a.z+=t*(E.z*9.*smoothstep(.52,.86,m+.38*smoothstep(.6,1.4,E.z))*(.2+1.3*m2+.5*smoothstep(.6,1.4,E.z))+.8*up*a.w*smoothstep(.12,.35,h)*smoothstep(.40,.75,m)*(.4+m2));a.z*=exp(-t*(.75+.009*R.z+3.*a.z*a.z+clamp(E.w,-1.,2.)*.6));a.z=clamp(a.z,0.,1.6)*mix(.9,1.,wet);
 a.w+=t*(E.z*6.*(.3+1.4*m)-a.w*(.5+up));for(int k=0;k<4;k++)if(sp[k].w>0.){float e=length(p-sp[k].xy)/sp[k].z,g=sp[k].w;a.y+=g*(1.6*exp(-(e-1.25)*(e-1.25)*7.)-1.4*exp(-e*e*2.));a.z+=g*1.5*smoothstep(2.3,.9,e+(m-.6)*2.4)*smoothstep(.0,.5,e+(m2-.4));a.w+=g*1.2*smoothstep(1.7,.4,e);}for(int k=0;k<8;k++){if(mo[k].w<=0.)break;vec2 e=(p-mo[k].xy)/mo[k].z,u=md[k].xy;float l=dot(e,u),s=dot(e,vec2(-u.y,u.x)),f=exp(-(l+1.1)*(l+1.1)*1.6-s*s*.9),b=exp(-(l-1.4)*(l-1.4)*.7-s*s*1.1);a.x+=(mo[k].w*(f-.7*b)-a.x)*min(1.,t*14.)*max(f,b);}
 a.y=clamp(a.y,-2.,2.);a.zw=min(a.zw,vec2(1.6,1.3+2.*min(1.,h)));
 o=a;}`.replaceAll('vis_','R.w')
 // water surface mesh -> x y t per pixel
-WV=HD+`out vec3 p;void main(){int a=int(q.x);vec2 u=vec2(gl_VertexID%a,gl_VertexID/a)/(q.xy-1.);const int S[5]=int[5](0,200,350,460,560);int i=gl_VertexID%a,s=0;for(int k=1;k<4;k++)if(i>=S[k])s=k;float t=float(i-S[s])/float(S[s+1]-S[s]-1),y,x=s<1?20.-9.*t:s<2?11.-5.1*t:s<3?5.9-4.3*t:1.6-15.6*t;
-y=4.+(u.y-.5)*(8.5+.45*(20.-x));vec3 F=xf(y);x=mix(s<1?20.:F[3-s],s>2?-14.:F[2-s],s<1?t*(.45+.55*t):t);p.xy=vec2(x,y);vec2 c=p.xy/vec2(16,8);float z=0.;for(int k=0;k<s;k++)z+=hF[2-k];
+WV=HD+`out vec3 p;void main(){int a=int(q.x);vec2 u=vec2(gl_VertexID%a,gl_VertexID/a)/(q.xy-1.);const int S[5]=int[5](0,200,350,460,560);int i=gl_VertexID%a,s=0;for(int k=1;k<4;k++)if(i>=S[k])s=k;float t=float(i-S[s])/float(S[s+1]-S[s]-1),y,x=s<1?21.7-10.7*t:s<2?11.-5.1*t:s<3?5.9-4.3*t:1.6-15.6*t;
+y=4.+(u.y-.5)*(8.5+.45*max(0.,20.-x));vec3 F=xf(y);x=mix(s<1?21.7:F[3-s],s>2?-14.:F[2-s],s<1?t*(.45+.55*t):t);p.xy=vec2(x,y);vec2 c=p.xy/vec2(16,8);float z=0.;for(int k=0;k<s;k++)z+=hF[2-k];
 vec4 w=We(c)*step(0.,c.x);// waves and froth keep still at a real lip: the sheet starts there
 float lp=1.;for(int k=0;k<3;k++)lp=min(lp,mix(1.,smoothstep(.0,.35,abs(x-F[k])),smoothstep(.15,.4,hF[k])));vec2 ce=c;if(s>0&&hF[3-s]>.2)ce.x=min(ce.x,(F[3-s]-.07)/16.);if(s<3&&hF[2-s]>.2)ce.x=max(ce.x,(F[2-s]+.07)/16.);// either side of a wall reads only its own cells
 vec4 e4=textureLod(tE,ce,0.);float wd=smoothstep(.0,.03,e4.y);p.z=e4.x+(1.-c.x)*hF.w+z+w.x*lp;{float o=max(0.,max(-y,y-8.));p.z-=.03*o*o;}// over the bank beside the strip it sinks away slowly
 if(w.z>.03)lo=log2(length(p-O)*1.5),p.z+=(fh(p.xy,textureLod(tF,c,0.).xy)-.5)*.09*min(1.,w.z)*lp*wd;// a small step is drowned: the surface bends over it instead of breaking (falls above half a metre leave the ground, see SV)
 if(s<3){float h=hF[2-s];p.z+=.5*h*smoothstep(.28,.14,h)*exp(-(x-F[2-s])*3.5);}if(s>0){float h=hF[3-s];p.z-=.5*h*smoothstep(.28,.14,h)*exp((x-F[3-s])*3.5);}gl_Position=pro(p);}`
-WG=HD+`in vec3 p;out vec4 o;void main(){float t=length(p-O),a=floor(t*8.)/8.;o=vec4(a,t-a,0,1);}`
+WG=HD+`in vec3 p;out vec4 o;void main(){if(abs(p.y-4.)>4.2){vec3 F=abs(p.x-xf(p.y));for(int k=0;k<3;k++)if(hF[k]>.3&&F[k]<1.1)discard;}float t=length(p-O),a=floor(t*8.)/8.;o=vec4(a,t-a,0,1);}`
 // ---- the water's detail at half size: slopes, ripples, the bent ray, foam and bubbles. All of it is noise read at the size of three pixels, so half the pixels each way hold it; the picture reads it back between them
 WA=`
 vec3 ray(vec2 u){u=u*2.-1.;return normalize(M*vec3(u*L.xy,1));}
@@ -1509,7 +1527,7 @@ return dot(smoothstep(-.3,.1,a)*exp(-e*e*.16*step(0.,e)-b*b*.13)*smoothstep(.3,1
 // a pixel that averages a rock with what lies behind it belongs to the rock
 float nr(vec2 u,float t){float m=texture(tg,u).x;return t-m>.04+.02*m?m:t;}// tg: see EE
 vec3 opq(vec2 u,float tt){vec4 a=texture(tA,u),b=texture(tB,u),e=texture(tC,u);b=vec4(b.xyz*2.-1.,b.w/.7);e.x=tt<0.?nr(u,e.x):tt;vec3 v=ray(u),p=O+v*e.x,n=normalize(b.xyz);if(e.x>60.)return env(v,2.)*.5;float fa=smoothstep(28.,44.,e.x-uC.x);bool wl=e.y>.7&&e.y<1.6;
-float zb=bs(p.xy),z0=(1.-p.x/16.)*hF.w+zb,dp=(wl?lev(p.xy+vec2(.6,0)):fl(p.xy).x+z0)-p.z-.03*pow(max(0.,abs(p.y-4.)-4.),2.),sw=min(1.,spw(p)*1.2),ns=.5,nt=.5;
+float zb=bs(p.xy+vec2(wl?.3:-.02,0)),z0=(1.-p.x/16.)*hF.w+zb,dp=(wl?lev(p.xy+vec2(.6,0)):fl(p.xy).x+z0)-p.z-.03*pow(max(0.,abs(p.y-4.)-4.),2.),sw=min(1.,spw(p)*1.2),ns=.5,nt=.5;
 // hd: height of the wet line over this place, where the water stood lately
 bool pl=e.y<-.3||e.y>1.5;float hd=dp;if(!pl&&!wl&&dp<0.&&dp>-1.2)hd=max(dp,texture(tY,p.xy/vec2(16,8)).w+z0-p.z);float wt=step(-.01,hd);
 // every noise and every light is read only where it changes something: the ragged wet edge, moss, frost
@@ -1533,9 +1551,12 @@ if(dp>0.){vec2 w=(p.xy+J.xy/J.z*dp)/vec2(16,8);
 #define wx(i,j) We(w+vec2(i,j)/vec2(1024,512)).x
 float ca=1.;if(s>.002)ca+=min(dp,.35)*26.*((wx(3,0)+wx(-3,0)+wx(0,3)+wx(0,-3))-4.*wx(0,0));l=sun*s*clamp(ca,.3,2.4)*exp(-dp*vec3(.33,.12,.13))+sky*y*exp(-dp*vec3(.32,.11,.12));
 k=mix(k,k*vec3(.93,.92,.82),smoothstep(0.,.2,dp));}
-vec3 r=k*l;if(e.y<-.07&&e.y>-.13)r+=J.w*(k*.25+vec3(.5,.42,.25)*pow(1.-max(0.,dot(n,-v)),3.));
+vec3 r=k*l;
+// things that touch: what lies a little way in front takes the light from the edge behind it
+if(e.x<4.5&&dp<.3){float o=0.;for(int i=0;i<8;i++){float a=float(i)*2.4;vec2 g=u+vec2(cos(a),sin(a))*(.012+.005*float(i))/(e.x*L.xy);float m=e.x-texture(tC,g).x;o+=smoothstep(.004,.05,m)*smoothstep(.32,.12,m);}r*=1.-.62*min(1.,o/5.)*smoothstep(4.5,2.5,e.x);}
+if(e.y<-.07&&e.y>-.13)r+=J.w*(k*.25+vec3(.5,.42,.25)*pow(1.-max(0.,dot(n,-v)),3.));
 // a wet stone mirrors the sky only where it is in the air
-if(dp<.01&&max(wt,ice)>.001){float fr=pow(1.-max(0.,dot(n,-v)),5.);vec3 q=reflect(v,n);wt=max(wt,ice)*smoothstep(.01,-.01,dp);r+=wt*(.03+.6*fr)*env(q,3.)*y+wt*s*sun*pow(max(0.,dot(normalize(J.xyz-v),normalize(n+(nt-.5)*.5))),240.)*1.3;}
+if(dp<.01&&max(wt,ice)>.001){float fr=pow(1.-max(0.,dot(n,-v)),5.);vec3 q=reflect(v,n);wt=max(wt,ice)*smoothstep(.01,-.01,dp);float nq=smoothstep(5.,1.5,e.x);r+=wt*(mix(.03,.022,nq)+.6*fr)*(nq<1.?mix(env(q,3.),mix(vec3(.10,.12,.07),vec3(1.1,1.2,1.3),smoothstep(-.3,1.1,q.z)),nq):mix(vec3(.10,.12,.07),vec3(1.1,1.2,1.3),smoothstep(-.3,1.1,q.z)))*y+wt*s*sun*pow(max(0.,dot(normalize(J.xyz-v),normalize(n+(nt-.5)*.5))),240.)*1.3;}
 vec4 pb=texture(tZ,u);r=r*(1.-pb.a)+pb.rgb;
 if(fa>0.)r=mix(r,env(v,2.)*.5,fa);// far ground melts into the forest behind it
 return r;}
@@ -1593,15 +1614,6 @@ a=mix(a,b,.07);a=mix(a,vec3(dot(a,vec3(.3,.6,.1)))*vec3(.95,1.,1.07),.35*fz);a*=
 a=(a*(2.51*a+.03))/(a*(2.43*a+.59)+.14);a=pow(clamp(a,0.,1.),vec3(1./2.2));
 o=vec4(a+(fract(sin(dot(gl_FragCoord.xy+R.x,vec2(12.9,78.2)))*43758.5)-.5)*.018,1);}`
 // spray: every drop is a function of its number and the clock; it starts where the flow breaks
-XV=HD+`out vec4 k;void main(){float i=float(gl_InstanceID),nl=floor(1e3/(.28+.3*h1(i*1.7))),l=1e3/nl,f=R.x/l+h1(i*.37),a=fract(f)*l,b=0.,bg=1.;vec3 h,g;vec2 u;
-for(int j=0;j<4;j++){vec3 t=h3(i*.731+mod(floor(f),nl)*3.77+float(j)*17.3);float s=textureLod(tE,t.xy,0.).z;if(s>b)b=s,u=t.xy,h=t;}
-g=h3(h.x*91.+h.y*57.+i*.01);vec4 F=textureLod(tF,u,0.);vec3 s=vec3(F.xy*(.5+.6*g.x)+(g.yz-.5)*.9,(.7+1.9*g.x*g.x)*sqrt(b)*min(1.6,length(F.xy)));
-vec3 p=vec3(u*vec2(16,8),textureLod(tE,u,0.).x+(1.-u.x)*hF.w+bs(u*vec2(16,8))+.01)+vec3((g.xy-.5)*.16,0)+s*a-vec3(0,0,4.9*a*a);s.z-=9.8*a;
-if(i>=6000.&&sp[gl_InstanceID%4].x>0.&&mod(R.x-sb[gl_InstanceID%4].w,1e3)<1.5){bg=1.+.2*h1(i*3.3);int j=gl_InstanceID%4;vec4 z=sb[j];a=mod(R.x-z.w,1e3)-h1(i*.77)*.05;vec3 r=h3(i*.913),w=h3(i*1.31+4.);float an=r.x*6.283;an+=.18*sin(an*3.+z.w*7.)+.035*sin(an*11.+z.w*3.);float U=sp[j].x;l=1.5;b=a>0.&&U>0.?1.:0.;s=vec3(vec2(cos(an),sin(an))*(.35+.75*r.y)*U*.55,(.45+.85*w.x*w.x)*U*.8);p=vec3(z.xy+vec2(cos(an),sin(an))*sp[j].y*.8,z.z)+s*a-vec3(0,0,4.9*a*a);s.z-=9.8*a;if(p.z<z.z-.4)b=0.;h.z=w.y;g=w;g.y=0.;}else if(i>=9000.)b=-1.;
-vec4 c0=pro(p-s*.004),c1=pro(p+s*.004);vec2 d=(c1.xy/c1.w-c0.xy/c0.w)*Q.xy*.5;float r=bg*(.0008+.0017*h.z*h.z*h.z)*Q.y/L.y/c0.w,n=max(length(d),.001);d/=n;float w=max(r,.6);
-vec2 q=vec2(gl_VertexID%2,gl_VertexID/2)*2.-1.;vec4 c=q.x<0.?c0:c1;c.xy+=(d*q.x+vec2(-d.y,d.x)*q.y)*w*2./Q.xy*c.w;
-k=vec4(q.y,min(1.,r/w*r/w*2.)*step(.12+.45*g.y,b)*min(1.,w*3./n),length(p-O),q.x);gl_Position=vec4(c.xy,0,c.w);}`
-XF=HD+`in vec4 k;out vec4 o;void main(){if(k.z>texelFetch(tC,ivec2(gl_FragCoord.xy),0).x)discard;o=vec4(vec3(.85,.9,.95),.8)*.85*k.y*smoothstep(1.,.2,length(k.xw));}`
 LIT=`
 float daq(vec2 u){u+=vec2(5,9);u+=.05*sin(R.x*vec2(.697434,.898495)+u.yx);float n=textureLod(tN,u*.055,1.).x+.35*(textureLod(tN,u*.21,2.).x-.5);return mix(mix(.02,1.,smoothstep(.49,.6,n)),.75,fz*.8);}
 float dap(vec3 p){return daq(p.xy+(p.z-bs(p.xy))*vec2(.9,-.6));}float dah(vec3 p){return daq(p.xy+p.z*vec2(.9,-.6));}// on the ground; in the air, where no step may show
@@ -1609,6 +1621,15 @@ float hz(float t){return exp(-max(0.,min(t-uC.x,26.)-9.+uC.x*.45)*mix(.025,.045,
 float shd(vec3 p){vec3 a=(p-SO)*MJ;return texture(tJ,vec3(a.xy/13.*.5+.5,a.z/40.*.5+.5-.004));}
 vec3 haze(vec3 r,float t,float d){return mix(hzc*(.85+.55*d),r,hz(t));}
 `
+XV=HD+LIT+`out vec4 k;flat out vec3 lc;void main(){float i=float(gl_InstanceID),nl=floor(1e3/(.28+.3*h1(i*1.7))),l=1e3/nl,f=R.x/l+h1(i*.37),a=fract(f)*l,b=0.,bg=1.;vec3 h,g;vec2 u;
+for(int j=0;j<4;j++){vec3 t=h3(i*.731+mod(floor(f),nl)*3.77+float(j)*17.3);float s=textureLod(tE,t.xy,0.).z;if(s>b)b=s,u=t.xy,h=t;}
+g=h3(h.x*91.+h.y*57.+i*.01);vec4 F=textureLod(tF,u,0.);vec3 s=vec3(F.xy*(.5+.6*g.x)+(g.yz-.5)*.9,(.7+1.9*g.x*g.x)*sqrt(b)*min(1.6,length(F.xy)));
+vec3 p=vec3(u*vec2(16,8),textureLod(tE,u,0.).x+(1.-u.x)*hF.w+bs(u*vec2(16,8))+.01)+vec3((g.xy-.5)*.16,0)+s*a-vec3(0,0,4.9*a*a);s.z-=9.8*a;
+if(i>=6000.&&sp[gl_InstanceID%4].x>0.&&mod(R.x-sb[gl_InstanceID%4].w,1e3)<1.5){bg=1.+.2*h1(i*3.3);int j=gl_InstanceID%4;vec4 z=sb[j];a=mod(R.x-z.w,1e3)-h1(i*.77)*.05;vec3 r=h3(i*.913),w=h3(i*1.31+4.);float an=r.x*6.283;an+=.18*sin(an*3.+z.w*7.)+.035*sin(an*11.+z.w*3.);float U=sp[j].x;l=1.5;b=a>0.&&U>0.?1.:0.;s=vec3(vec2(cos(an),sin(an))*(.35+.75*r.y)*U*.55,(.45+.85*w.x*w.x)*U*.8);p=vec3(z.xy+vec2(cos(an),sin(an))*sp[j].y*.8,z.z)+s*a-vec3(0,0,4.9*a*a);s.z-=9.8*a;if(p.z<z.z-.4)b=0.;h.z=w.y;g=w;g.y=0.;}else if(i>=9000.)b=-1.;
+vec4 c0=pro(p-s*.004),c1=pro(p+s*.004);vec2 d=(c1.xy/c1.w-c0.xy/c0.w)*Q.xy*.5;float r=bg*(.0008+.0017*h.z*h.z*h.z)*Q.y/L.y/c0.w,n=max(length(d),.001);d/=n;float w=max(r,.6);
+vec2 q=vec2(gl_VertexID%2,gl_VertexID/2)*2.-1.;vec4 c=q.x<0.?c0:c1;c.xy+=(d*q.x+vec2(-d.y,d.x)*q.y)*w*2./Q.xy*c.w;lc=vec3(.8,.86,.92)*(sun*dap(p)*shd(p+vec3(0,0,.1))*.3+sky*.8);
+k=vec4(q.y,min(1.,r/w*r/w*1.3)*smoothstep(.3,.9,length(p-O))*step(.12+.45*g.y,b)*min(1.,w*3./n),length(p-O),q.x);gl_Position=vec4(c.xy,0,c.w);}`
+XF=HD+`in vec4 k;flat in vec3 lc;out vec4 o;void main(){if(k.z>texelFetch(tC,ivec2(gl_FragCoord.xy),0).x)discard;o=vec4(lc,.55)*k.y*smoothstep(1.,.2,length(k.xw));}`
 // ---------- free falls. A particle is named by its place y on the lip and the moment t0 it left; noise in (y,t0) therefore falls with g and stretches by itself
 JET=`vec4 F,E;float q0,vx,top,low,fH,te;int f;
 // state of the lip of fall f at y, all from the solver's lip table
@@ -1632,7 +1653,7 @@ float d=length(P-O);ivec2 i=ivec2(gl_FragCoord.xy);if(d>texelFetch(tC,i,0).x)dis
 vec2 a1=a+L*vec2(.37,.71);vec3 N=vec3(texture(tN,a1*vec2(.42,.5)).x*.6+texture(tN,a1*vec2(.31,1.3)+.4).x*.4,0,0);q*=clamp(1.+(N.x-.5)*(4.+10.*br),0.,2.5);if(NONE(q))discard;
 // noise: x soft clumps, y lace of strands, z fine grain; what one place shows within 1/40 s: the grain is drawn out by the speed of the fall (tM)
 N.y=texture(tN,a1*vec2(.62,.52)+.2).z;N.z=texture(tM,a1*vec2(1.15,.75)).x*.60+texture(tM,a1*vec2(3.1,1.5)+.6).y*.67-.135;
-const vec3 ns=vec3(8.5,4.2,8.5);float th=q/dn,n=dot(N-vec3(.5,.657,.5),ns);
+const vec3 ns=vec3(8.5,4.2,8.5);float th=q/dn,n=dot(N-vec3(.5,.657,.5),ns),nd=smoothstep(6.5,2.5,d)*smoothstep(.05,.3,t);if(nd>0.){float s1=texture(tM,a1*vec2(6.7,1.7)+.3).y-.5,s2=texture(tM,a1*vec2(17.,2.6)+.7).x-.5;n+=nd*(s1*11.+s2*7.);N.z+=nd*(s1*.55+s2*.45);}
 // closed near the lip; later every layer keeps only the share its thickness can cover
 // six layers together cover 1-exp(-th/clump size); the threshold is the value the noise exceeds on that share of its area
 float rx=texture(tN,a*vec2(.9,.16)+vec2(.2,L*.13)).x,c=clamp(1.-exp(-th/6.*mix(700.,44.,br)*mix(1.,.35+1.3*smoothstep(.36,.64,rx),br)),.004,.996),thr=log(1./c-1.)*.588,al=smoothstep(thr-.35,thr+.35,n);
@@ -1709,7 +1730,7 @@ seen=(x0,x1,y0,y1,z0,z1)=>{let M=cam.M,O=cam.O;for(let s=0;s<5;s++){let g=s&1?-1
 meshT=(p,g)=>{inst(IB,0);G.uniform4f(p.u.q,g[2],g[3],0,0);G.bindBuffer(34963,g[0]);for(let R of g.B){let a=-1,b=0;R.forEach((t,i)=>{if(seen(t.x0-.6,t.x1+.8,t.y0-.1,t.y1+.1,t.z0,t.z1)){if(a<0)a=i;b=i}});if(a>=0)G.drawElementsInstanced(4,R[b].k+R[b].n-R[a].k,5125,R[a].k*4,1)}}
 gli(_=>{VA=G.createVertexArray();G.bindVertexArray(VA);{// the same places as in the shaders GV and WV
 const SG=[0,76,96,156,228,284,300,360],SW=[0,200,350,460,560],F=(i,y)=>xf(i,y);gG=tiles(360,240,12,12,(i,j)=>{let v=j/239*2-1,y=4+v*(4.8+7.2*v*v+16*(v*v)**8+32*(v*v)**20),s=0;for(let k=1;k<7;k++)if(i>=SG[k])s=k;let t=(i-SG[s])/(SG[s+1]-SG[s]-1),q=s>>1;return s%2?[F(q,y),y]:[(q<1?-14:F(q-1,y))*(1-t)+(q>2?21.8:F(q,y))*t,y]});
-gW=tiles(560,190,10,9,(i,j)=>{let s=0;for(let k=1;k<4;k++)if(i>=SW[k])s=k;let t=(i-SW[s])/(SW[s+1]-SW[s]-1),x=s<1?20-9*t:s<2?11-5.1*t:s<3?5.9-4.3*t:1.6-15.6*t,y=4+(j/189-.5)*(8.5+.45*(20-x)),q=s<1?t*(.45+.55*t):t;return[(s<1?20:F(3-s,y))*(1-q)+(s>2?-14:F(2-s,y))*q,y]},[200,350,460])}
+gW=tiles(560,190,10,9,(i,j)=>{let s=0;for(let k=1;k<4;k++)if(i>=SW[k])s=k;let t=(i-SW[s])/(SW[s+1]-SW[s]-1),x=s<1?21.7-10.7*t:s<2?11-5.1*t:s<3?5.9-4.3*t:1.6-15.6*t,y=4+(j/189-.5)*(8.5+.45*Math.max(0,20-x)),q=s<1?t*(.45+.55*t):t;return[(s<1?21.7:F(3-s,y))*(1-q)+(s>2?-14:F(2-s,y))*q,y]},[200,350,460])}
 const upto=n=>[...Array(n).keys()];gB=grid(56,36,0,0,1);gM=grid(24,14,0,upto(12),1);gs=grid(9,6,0,upto(5),1);gl=grid(2,7);gi=grid(7,9);IW_=0;gMc=grid(24,14,[0,3,6,9,12,15,18,20,23],[0,2,4,7,9,11],1);gsc=grid(9,6,[0,2,4,6,8],[0,1,3,5],1);glc=grid(2,7,0,[0,2,4,6]);gV=grid(120,30)})
 gli(_=>{IB=G.createBuffer();IV=G.createBuffer();for(let b of[IV,IB])G.bindBuffer(34962,b),G.bufferData(34962,2400,35044)});inst=(b,o)=>{G.bindBuffer(34962,b);G.vertexAttribPointer(0,4,5126,false,24,o*24);G.vertexAttribPointer(1,1,5126,false,24,o*24+16);G.vertexAttribPointer(2,1,5126,false,24,o*24+20)};gli(_=>{for(i=0;i<3;i++)G.enableVertexAttribArray(i),G.vertexAttribDivisor(i,1);inst(IB,0);IK=G.createBuffer();G.bindBuffer(34962,IK);G.bufferData(34962,Float32Array.from(CI.flatMap(a=>[...a,0])),35044)})
 SD0=sd;gli(_=>{tN=tex(1024,1024,0x881A,0,1);{sd=SD0;let a=new Uint8Array(1<<20),i=a.length;for(;i--;)a[i]=rnd()*256;G.activeTexture(33984+13);G.bindTexture(32879,G.createTexture());G.texImage3D(32879,0,32856,64,64,64,0,6408,5121,a);G.generateMipmap(32879);G.texParameteri(32879,10241,9987)}
@@ -1791,12 +1812,14 @@ size=_=>{let s=Math.min(devicePixelRatio||1,2),w=(window.VW||innerWidth)*s,h=(wi
 let F=0x881A,FF=[0x8C43,0x8058,0x822F],a=[6,7,8].map((u,i)=>tex(w,h,FF[i],u)),a2=[6,7,8].map((u,i)=>tex(w,h,FF[i],u)),z=tex(w,h,0x81A6,10),z2=z,p=tex(w,h,0x822F,9),s2=tex(w,h,F,10,1);cam.t=[...a,...a2,z,p,s2];cam.a=a;cam.a2=a2;cam.p=p;cam.h=s2;cam.ba=fbo(a,z);cam.ba2=fbo(a2,z);nf=0;cam.bp=fbo([p],z);cam.bh=fbo([s2]);cam.g=tex(w,h,0x822D,26);G.texParameteri(3553,10241,9728);G.texParameteri(3553,10240,9728);cam.t.push(cam.g);cam.bg=fbo([cam.g]);cam.u=tex(w>>2,h>>2,F,10);cam.t.push(cam.u);cam.bu=fbo([cam.u]);cam.z=tex(w>>1,h>>1,0x8C43,20);G.texParameteri(3553,10242,33071);G.texParameteri(3553,10243,33071);cam.t.push(cam.z);cam.bz=fbo([cam.z]);
 {let n=w>>1,m=h>>1,v=tex(n,m,F,22),t=G.createTexture();G.activeTexture(33984+23);G.bindTexture(35866,t);G.texStorage3D(35866,1,0x8058,n,m,3);G.texParameteri(35866,10241,9729);G.texParameteri(35866,10240,9729);G.texParameteri(35866,10242,33071);G.texParameteri(35866,10243,33071);cam.v=v;cam.y3=t;cam.t.push(v,t);cam.bv=fbo([v]);cam.bv.w=n;cam.bv.h=m;for(let i=0;i<3;i++)G.framebufferTextureLayer(36160,36065+i,t,0,i);G.drawBuffers([0,1,2,3].map(i=>36064+i))}dirty=1}
 view=_=>{let a=(window.VW||innerWidth)/(window.VH||innerHeight),s=ss(0,1,(D-1)/9)*.35+.65*Math.max(0,(D-1)/9)**.7,P=[10.2-3.4*s,4,D*.36-.2*s],c=Math.cos(yaw*(1-.3*s)),R=6.4+9.1*s;CX=R-6.4;let S=Math.sin(yaw*(1-.3*s)),b=[P[0]+R*c,P[1]+R*S,P[2]+3.5-.4*s],e,o=cam.B,O=cam.O||[1e9,0,0],nD=D!=cam.eD,k=Math.min(1,Math.hypot(eo[0],eo[1])/1.5);cam.eH=P[0]+R+2.2;
+// lowest rays of the picture, at its two corners: how far along the stream they run for a metre of height; they must meet the ground above XE
+{let M=frm([P[0]-b[0],P[1]-b[1],P[2]-b[2]]),cy=a<1?.56:.38,k=9;for(let s of[-1,1]){let i=j=>M[6+j]-cy*M[3+j]+s*cy*a*M[j];k=Math.min(k,i(2)<-.02?i(0)/i(2):9)}cam.eK=k;cam.eG=zb(XE,yc(16))}
 // an eye that has walked keeps its place, and its height above the ground, when the view turns or the drop changes; one that has not goes round the middle of the stream
 if(o){eo[0]-=(b[0]-o[0])*k;eo[1]-=(b[1]-o[1])*k}e=b.map((v,i)=>v+eo[i]);if(o&&nD)e[2]+=k*(zb(e[0],e[1])-cam.eg-b[2]+o[2]);fit(e,b);if(k)e[2]=Math.min(e[2],b[2]+2+2*Math.max(0,(D-1)/9)**.7);
 eo=e.map((v,i)=>v-b[i]);if(nD||Math.abs(e[0]-O[0])+Math.abs(e[1]-O[1])>1e-6)LI=Math.max(LI,flr(e[0],e[1])+.35-e[2]);cam.eg=zb(e[0],e[1]);cam.eD=D;cam.B=b;cam.O=[e[0],e[1],e[2]+LI];cam.M=frm([P[0]-b[0],P[1]-b[1],P[2]-b[2]]);cam.y=a<1?.56:.38;cam.x=cam.y*a;RX=[0,0,cam.x*1.01,cam.y*1.01]}
 MJ=MK=frm([0,0,-1])
 // where the eye may stand: along the stream; and where the view is turned, from there out to the circle round the middle
-fit=(e,b)=>{let s=Math.max(0,(D-1)/9)**.7,c=(v,a,b)=>v<a?a:v>b?b:v,l=6.2-2.4*s,p=1.4-1.2*s,q=6.6+1.2*s,t;e[0]=c(e[0],l,cam.eH);t=c((e[0]-l)/(b[0]-l),0,1);e[1]=c(e[1],p+Math.min(0,b[1]-p)*t,q+Math.max(0,b[1]-q)*t)}
+XE=20.8;fit=(e,b)=>{let s=Math.max(0,(D-1)/9)**.7,c=(v,a,b)=>v<a?a:v>b?b:v,l=6.2-2.4*s,p=1.4-1.2*s,q=6.6+1.2*s,t;e[0]=c(e[0],l,Math.min(cam.eH,Math.max(l,XE+cam.eK*Math.max(0,e[2]-cam.eG))));t=c((e[0]-l)/(b[0]-l),0,1);e[1]=c(e[1],p+Math.min(0,b[1]-p)*t,q+Math.max(0,b[1]-q)*t)}
 // LI: how far water or a stone has lifted the eye. It rises at once, softly, and sinks slowly, and small waves do not rock it
 LI=0;lift=h=>{let O=cam.O,n;if(!O)return;n=flr(O[0],O[1])+.35-O[2]+LI;if(n>LI+.004)LI=Math.min(n,LI+h*Math.max(.6,(n-LI)*8)),dirty=1;else if(LI>0&&n<LI-.08)LI=Math.max(n+.06,0,LI-h*.5),dirty=1}
 // ---------- walking: W A S D level along the view, Q up, E down; eo = how far the eye has moved from its usual place, in metres ----------
@@ -1809,11 +1832,13 @@ for(a of rk)if(a[4]!==undefined&&(a[0]-x)**2+(a[1]-y)**2<(a[2]+.25)**2)m=Math.ma
 // the wall itself: its foot stands up to .4 m farther out than the lip, its relief up to .6 m (wx in the shader), and the eye keeps .35 m off
 for(i=0;i<3;i++)if(hF[i]>.2){a=x-xf(i,y);if(a>-.3&&a<1.2+1.1*Math.sqrt(hF[i])&&Math.abs(y-YL[i])<2.6)m=Math.max(m,zb(xf(i,y)-.35,y)+.5);
 a=x-Math.max(xf(i,y),xf(i,y-.4),xf(i,y+.4));if(a>0&&a<.35+Math.min(1,hF[i]))m=Math.max(m,zb(xf(i,y)-.35,y))}return m}
-walk=h=>{let w=[0,0,0],k,s=Math.max(0,(D-1)/9)**.7,v=1.7+1.6*s,i;for(k of ks.values())kc[k].map((a,i)=>w[i]+=a);let l=Math.hypot(w[0],w[1])||1;if(l>1)w[0]/=l,w[1]/=l;
+WS_=0;walk=h=>{let w=[0,0,0],k,s=Math.max(0,(D-1)/9)**.7,v=1.7+1.6*s,i;for(k of ks.values())kc[k].map((a,i)=>w[i]+=a);let l=Math.hypot(w[0],w[1])||1;if(l>1)w[0]/=l,w[1]/=l;
 for(i=0;i<3;i++){ev[i]+=(w[i]*v-ev[i])*(1-Math.exp(-h*6));if(!w[i]&&Math.abs(ev[i])<.004)ev[i]=0}if(!ev[0]&&!ev[1]&&!ev[2])return
-let M=cam.M,n=Math.hypot(M[6],M[7]),fx=M[6]/n,fy=M[7]/n,b=cam.B,e=[b[0]+eo[0],b[1]+eo[1],b[2]+eo[2]+LI],c=(v,a,b)=>v<a?a:v>b?b:v,go=(x,y)=>{let q=[x,y];fit(q,b);[x,y]=q;let f=flr(x,y)+.35,r=Math.hypot(x-e[0],y-e[1]);if(f>e[2]+r*1.5+1e-3)return 0;e[0]=x;e[1]=y;e[2]=Math.max(e[2],f);return 1}
-let dx=(fx*ev[0]+M[0]*ev[1])*h,dy=(fy*ev[0]+M[1]*ev[1])*h;go(e[0]+dx,e[1]+dy)||go(e[0]+dx,e[1])||go(e[0],e[1]+dy)||(ev[0]=ev[1]=0)
-let f=flr(e[0],e[1])+.35;e[2]=e[2]<f-.02?Math.min(f,e[2]+h*Math.max(.6,(f-e[2])*8)):c(e[2]+ev[2]*h,f,Math.max(b[2]+2,e[2]));e[2]=Math.min(e[2],b[2]+2+2*s);LI=0;eo=e.map((v,i)=>v-b[i]);dirty=1}
+let M=cam.M,n=Math.hypot(M[6],M[7]),fx=M[6]/n,fy=M[7]/n,b=cam.B,e=[b[0]+eo[0],b[1]+eo[1],b[2]+eo[2]+LI],c=(v,a,b)=>v<a?a:v>b?b:v,go=(x,y)=>{let q=[x,y,e[2]];fit(q,b);[x,y]=q;let f=flr(x,y)+.35,r=Math.hypot(x-e[0],y-e[1]);if(f>e[2]+r*1.5+1e-3)return 0;e[0]=x;e[1]=y;e[2]=Math.max(e[2],f);return 1}
+let dx=(fx*ev[0]+M[0]*ev[1])*h,dy=(fy*ev[0]+M[1]*ev[1])*h;// what stands in the way is passed at the side where it turns the step least; the side stays the same until the way is free. With no way past, a stone up to 1.3 m high is climbed
+let l1=Math.hypot(dx,dy),a1=Math.atan2(dy,dx),ok=go(e[0]+dx,e[1]+dy),S=WS_?[WS_]:[1,-1],tr=S=>{for(let q=.25;q<1.8;q+=.25)for(let s of S){let g=l1*Math.max(.35,Math.cos(q));let o=[...e];if(go(e[0]+g*Math.cos(a1+s*q),e[1]+g*Math.sin(a1+s*q))){if(Math.hypot(e[0]-o[0],e[1]-o[1])>g/2)return WS_=s;e=o}}return 0};if(ok)WS_=0;else if(l1>1e-4&&!tr(S)){if(WS_)WS_=-WS_;if(!tr([WS_||1])){let q=[e[0]+dx,e[1]+dy,e[2]];fit(q,b);let g=flr(q[0],q[1])+.35-e[2];if(g<1.3&&Math.hypot(q[0]-e[0],q[1]-e[1])>l1*.2)e[2]+=Math.min(g,h*1.2);else ev[0]=ev[1]=0}}
+let f=flr(e[0],e[1])+.35;e[2]=e[2]<f-.02?Math.min(f,e[2]+h*Math.max(.6,(f-e[2])*8)):c(e[2]+ev[2]*h,f,Math.max(b[2]+2,e[2]));e[2]=Math.min(e[2],b[2]+2+2*s);{let q=[...e];fit(q,b);if(q[0]<e[0]-1e-6)e=[q[0],q[1],Math.max(e[2],flr(q[0],q[1])+.35)]}LI=0;// going down at the end of the scene leads forward, down a slope
+eo=e.map((v,i)=>v-b[i]);dirty=1}
 kset=(id,k)=>{k?ks.set(id,k):ks.delete(id);let o=[...ks.values()];$('#k b').forEach(b=>b.className=o.includes(b.dataset.k)?'on':'')}
 addEventListener('keydown',e=>{if(kc[e.code]&&!e.metaKey&&!e.ctrlKey&&!e.altKey)kset(e.code,e.code)});addEventListener('keyup',e=>kset(e.code));
 // a Mac sends no keyup for a letter that is let go while Cmd is down
